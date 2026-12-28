@@ -5,7 +5,8 @@
 <section id="dashboard" hidden><h2 id="welcome"></h2><label>Chapter<select id="chapter"></select></label><label>Level<select id="level"></select></label><p id="availability" class="muted"></p><button id="start">Start practice</button><h2>Attempt history</h2><button id="refresh" class="secondary">Refresh history</button><div id="history" class="scroll"></div></section>
 <section id="quiz" hidden><h2 id="quizTitle"></h2><p id="progress"></p><div id="navigation" class="nav"></div><h3 id="question"></h3><div id="options"></div><div class="actions"><div><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div><button id="submit">Submit quiz</button></div><button id="abandon" class="secondary">Abandon quiz</button></section>
 <section id="results" hidden><h2 id="resultTitle"></h2><p id="score"></p><div id="feedback"></div><button id="back">Back to dashboard</button></section></main><script>
-const API_URL = "PASTE_PERSONAL_V02_WEB_APP_URL_HERE";
+  
+const API_URL = "https://script.google.com/macros/s/AKfycbwkxJ1RCheoIvAdJw62s4eLfDzcxn-cYPKt4Zs9zsIYNQtP5bL_AOoDzPfV-OuYcl9QRw/exec";
 const $=id=>document.getElementById(id);let token='', chapters=[], quiz=null, answers={}, position=0, busy=false;
 function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
 function screen(id){for(const name of ['login','dashboard','quiz','results'])$(name).hidden=name!==id; $('logout').hidden=!token;}
