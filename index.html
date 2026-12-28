@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G3 Computing Mastery</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f0f4f8;
+    color: #243247;
+    margin: 0;
+    padding: 24px;
+}
+
+.container {
+    max-width: 650px;
+    margin: 30px auto;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 12px #00000010;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+}
+
+h2 {
+    font-size: 20px;
+}
+
+.subtitle {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+input:not([type="radio"]) {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 18px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.secondary {
+    background: #64748b;
+}
+
+.option {
+    display: block;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    margin: 10px 0;
+    cursor: pointer;
+}
+
+.option:hover {
+    background: #eff6ff;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.correct {
+    color: #15803d;
+}
+
+.incorrect {
+    color: #dc2626;
+}
+
+#status {
+    padding: 12px;
+    margin-bottom: 15px;
+    background: #e2e8f0;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+}
+
+th, td {
+    text-align: left;
+    padding: 10px 5px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.user-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>G3 Computing Mastery</h1>
+    <p class="subtitle">Architecture Prototype v0.1</p>
+
+    <div id="status" class="hidden"></div>
+
+    <!-- LOGIN SCREEN -->
+
+    <div id="loginCard" class="card">
+        <h2>Student Login</h2>
+
+        <form id="loginForm">
+            <label for="username">Username</label>
+            <input id="username" required
+                   autocomplete="username">
+
+            <label for="password">Password</label>
+            <input id="password" type="password" required
+                   autocomplete="current-password">
+
+            <button id="loginButton" type="submit">
+                Log in
+            </button>
+        </form>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+
+    <div id="quizCard" class="card hidden">
+
+        <div class="user-bar">
+            <strong id="studentName"></strong>
+            <button class="secondary" id="logoutButton">
+                Log out
+            </button>
+        </div>
+
+        <hr>
+
+        <p id="questionMeta"></p>
+        <h2 id="questionText"></h2>
+
+        <div id="options"></div>
+
+        <button id="submitButton" disabled>
+            Submit answer
+        </button>
+
+        <div id="feedback" class="hidden">
+            <h2 id="score"></h2>
+            <p id="explanation"></p>
+            <button id="retryButton">Try again</button>
+        </div>
+
+    </div>
+
+    <!-- ATTEMPT HISTORY -->
+
+    <div id="historyCard" class="card hidden">
+        <h2>Attempt History</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date and time</th>
+                        <th>Answer</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+// ========================================
+// 1. BACKEND CONFIGURATION
+// ========================================
+
+const API_URL = "https://script.google.com/macros/s/AKfycbwsJ9S5v-cuhk5g4KXK-o1M8p-Zn0Vt8Y_0-p0CLeyL37Ouc4rYFiUsGkwUbljKoNiJ/exec";
+
+let token = null;
+let currentQuestion = null;
+let selectedAnswer = null;
+let sessionVersion = 0;
+let busy = false;
+
+const $ = id => document.getElementById(id);
+
+// ========================================
+// 2. COMMUNICATE WITH GOOGLE APPS SCRIPT
+// ========================================
+
+async function api(action, data = {}) {
+
+    const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({
+            ...data,
+            action: action
+        }),
+        redirect: "follow"
+    });
+
+    if (!response.ok) {
+        throw new Error("HTTP error: " + response.status);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+        throw new Error(result.message || "Request failed.");
+    }
+
+    return result;
+}
+
+function showStatus(message) {
+    $("status").textContent = message;
+    $("status").classList.remove("hidden");
+}
+
+function hideStatus() {
+    $("status").classList.add("hidden");
+}
+
+function showError(error) {
+    showStatus("Error: " + error.message);
+}
+
+// ========================================
+// 3. USER LOGIN
+// ========================================
+
+async function login(event) {
+
+    event.preventDefault();
+    $("loginButton").disabled = true;
+
+    showStatus("Logging in...");
+
+    try {
+        const result = await api("login", {
+            username: $("username").value.trim(),
+            password: $("password").value
+        });
+
+        token = result.token;
+        sessionVersion++;
+
+        $("password").value = "";
+        $("studentName").textContent = result.username;
+
+        $("loginCard").classList.add("hidden");
+        $("quizCard").classList.remove("hidden");
+        $("historyCard").classList.remove("hidden");
+
+        await loadQuestion();
+        await loadHistory();
+
+        hideStatus();
+
+    } catch (error) {
+        showError(error);
+    } finally {
+        $("loginButton").disabled = false;
+    }
+}
+
+// ========================================
+// 4. LOAD QUESTION
+// ========================================
+
+async function loadQuestion() {
+
+    const version = sessionVersion;
+    selectedAnswer = null;
+    currentQuestion = null;
+
+    $("feedback").classList.add("hidden");
+    $("submitButton").classList.remove("hidden");
+    $("submitButton").disabled = true;
+    $("options").replaceChildren();
+
+    const result = await api("getQuestion", {
+        token: token
+    });
+
+    if (version !== sessionVersion) return;
+
+    currentQuestion = result;
+
+    $("questionMeta").textContent =
+        "Chapter " + result.chapter +
+        " | Level " + result.level;
+
+    $("questionText").textContent = result.question;
+
+    for (const [letter, text] of
+         Object.entries(result.options)) {
+
+        const label = document.createElement("label");
+        label.className = "option";
+
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "answer";
+        radio.value = letter;
+
+        radio.addEventListener("change", () => {
+            selectedAnswer = letter;
+            $("submitButton").disabled = false;
+        });
+
+        label.appendChild(radio);
+        label.appendChild(
+            document.createTextNode(
+                " " + letter + ". " + text
+            )
+        );
+
+        $("options").appendChild(label);
+    }
+}
+
+// ========================================
+// 5. SUBMIT ANSWER
+// ========================================
+
+async function submitAnswer() {
+
+    if (!selectedAnswer || !currentQuestion || busy) return;
+
+    busy = true;
+    const version = sessionVersion;
+
+    $("submitButton").disabled = true;
+    $("logoutButton").disabled = true;
+
+    const radios = document.querySelectorAll(
+        'input[name="answer"]'
+    );
+
+    radios.forEach(radio => radio.disabled = true);
+
+    showStatus("Submitting answer...");
+
+    let saved = false;
+
+    try {
+        const result = await api("submitAnswer", {
+            token: token,
+            questionID: currentQuestion.questionID,
+            answer: selectedAnswer
+        });
+
+        saved = true;
+
+        if (version !== sessionVersion) return;
+
+        $("score").textContent =
+            (result.score === result.maxScore
+                ? "Correct! "
+                : "Incorrect. ") +
+            result.score + " / " + result.maxScore;
+
+        $("score").className =
+            result.score === result.maxScore
+                ? "correct"
+                : "incorrect";
+
+        $("explanation").textContent =
+            result.explanation;
+
+        $("submitButton").classList.add("hidden");
+        $("feedback").classList.remove("hidden");
+
+        hideStatus();
+
+        await loadHistory();
+
+    } catch (error) {
+        showError(error);
+
+        if (!saved) {
+            $("submitButton").disabled = false;
+            radios.forEach(radio => radio.disabled = false);
+        }
+    } finally {
+        busy = false;
+        $("logoutButton").disabled = false;
+    }
+}
+
+// ========================================
+// 6. RETRIEVE ATTEMPT HISTORY
+// ========================================
+
+async function loadHistory() {
+
+    const version = sessionVersion;
+
+    const result = await api("getHistory", {
+        token: token
+    });
+
+    if (version !== sessionVersion) return;
+
+    const body = $("historyBody");
+    body.replaceChildren();
+
+    if (result.attempts.length === 0) {
+        const row = body.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 3;
+        cell.textContent = "No attempts yet.";
+        return;
+    }
+
+    for (const attempt of result.attempts) {
+
+        const row = body.insertRow();
+
+        row.insertCell().textContent =
+            attempt.timestamp;
+
+        row.insertCell().textContent =
+            attempt.studentAnswer;
+
+        row.insertCell().textContent =
+            attempt.score + " / " + attempt.maxScore;
+    }
+}
+
+// ========================================
+// 7. RETRY AND LOGOUT
+// ========================================
+
+async function retry() {
+
+    $("retryButton").disabled = true;
+
+    try {
+        await loadQuestion();
+        hideStatus();
+    } catch (error) {
+        showError(error);
+    } finally {
+        $("retryButton").disabled = false;
+    }
+}
+
+function logout() {
+
+    sessionVersion++;
+
+    token = null;
+    currentQuestion = null;
+    selectedAnswer = null;
+
+    $("quizCard").classList.add("hidden");
+    $("historyCard").classList.add("hidden");
+    $("loginCard").classList.remove("hidden");
+
+    $("historyBody").replaceChildren();
+    $("options").replaceChildren();
+    $("username").value = "";
+    $("password").value = "";
+
+    hideStatus();
+}
+
+// ========================================
+// 8. CONNECT BUTTONS
+// ========================================
+
+$("loginForm").addEventListener("submit", login);
+$("submitButton").addEventListener("click", submitAnswer);
+$("retryButton").addEventListener("click", retry);
+$("logoutButton").addEventListener("click", logout);
+
+</script>
+</body>
+</html>
