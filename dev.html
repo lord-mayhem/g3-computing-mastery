@@ -1,30 +1,489 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>G3 Computing Mastery</title><style>
 *{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:#f3f5f8;color:#17243a;margin:0}main{max-width:820px;margin:auto;padding:24px 16px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}section{background:white;border:1px solid #dce2ea;border-radius:12px;padding:24px;margin:16px 0}h1{font-size:24px}h2{font-size:21px}label{display:block;margin:12px 0}input:not([type=radio]),select{width:100%;padding:12px;border:1px solid #aab6c6;border-radius:6px;font:inherit}button{font:inherit;cursor:pointer;padding:10px 16px;border:1px solid #285ca5;border-radius:7px;background:#285ca5;color:white;margin:4px 4px 4px 0}button.secondary{background:white;color:#285ca5}button:disabled{opacity:.45;cursor:default}.option{padding:12px;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer}.option:has(input:checked){background:#e8f0ff;border-color:#285ca5}.nav{display:flex;flex-wrap:wrap;gap:4px}.nav button{min-width:40px}.nav .answered{background:#e0f2e8;color:#185b38;border-color:#185b38}.nav .current{outline:2px solid #285ca5;outline-offset:2px}.muted{color:#58677a}.error{color:#a51d28}.good{color:#17663c}.bad{color:#a51d28}article{border-top:1px solid #ddd;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:8px;border-bottom:1px solid #ddd}.scroll{overflow:auto}[hidden]{display:none!important}#status{white-space:pre-wrap} .actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
-</style></head><body><main><header><div><h1>G3 Computing Mastery</h1><p class="muted">Development prototype v0.2.0</p></div><button id="logout" class="secondary" hidden>Log out</button></header><p id="status" role="status" aria-live="polite"></p>
+.nav .invalid{background:#fff1f0;color:#a51d28;border-color:#a51d28}
+.nav button:disabled{opacity:.6}
+.answer-field{margin:14px 0 8px;max-width:560px}
+.answer-field input{display:block;margin-top:8px}
+.answer-field input[aria-invalid=true]{border-color:#a51d28;box-shadow:0 0 0 1px #a51d28}
+.question-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#validationMessage{margin:8px 0 16px;min-height:1.3em;font-size:14px}
+#validationMessage:empty{display:none}
+#validationSummary{margin:8px 0;color:#a51d28}
+#validationSummary:empty{display:none}
+.response-text{overflow-wrap:anywhere;white-space:pre-wrap}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #285ca5;outline-offset:2px}
+</style></head><body><main><header><div><h1>G3 Computing Mastery</h1><p class="muted">Development prototype v0.3.1</p></div><button id="logout" class="secondary" hidden>Log out</button></header><p id="status" role="status" aria-live="polite"></p>
 <section id="login"><h2>Student login</h2><form id="loginForm"><label>Username<input id="username" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button>Log in</button></form></section>
 <section id="dashboard" hidden><h2 id="welcome"></h2><label>Chapter<select id="chapter"></select></label><label>Level<select id="level"></select></label><p id="availability" class="muted"></p><button id="start">Start practice</button><h2>Attempt history</h2><button id="refresh" class="secondary">Refresh history</button><div id="history" class="scroll"></div></section>
-<section id="quiz" hidden><h2 id="quizTitle"></h2><p id="progress"></p><div id="navigation" class="nav"></div><h3 id="question"></h3><div id="options"></div><div class="actions"><div><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div><button id="submit">Submit quiz</button></div><button id="abandon" class="secondary">Abandon quiz</button></section>
+<section id="quiz" hidden><h2 id="quizTitle"></h2><p id="progress"></p><div id="navigation" class="nav"></div><h3 id="question" class="question-text"></h3><div id="options"></div><p id="validationMessage" role="status" aria-live="polite" class="error"></p><p id="validationSummary" role="status" aria-live="polite"></p><div class="actions"><div><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div><button id="submit">Submit quiz</button></div><button id="abandon" class="secondary">Abandon quiz</button></section>
 <section id="results" hidden><h2 id="resultTitle"></h2><p id="score"></p><div id="feedback"></div><button id="back">Back to dashboard</button></section></main><script>
+// Replace this placeholder with your PERSONAL v0.3.1 web app URL.
   
-const API_URL = "https://script.google.com/macros/s/AKfycbwkxJ1RCheoIvAdJw62s4eLfDzcxn-cYPKt4Zs9zsIYNQtP5bL_AOoDzPfV-OuYcl9QRw/exec";
-const $=id=>document.getElementById(id);let token='', chapters=[], quiz=null, answers={}, position=0, busy=false;
-function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
-function screen(id){for(const name of ['login','dashboard','quiz','results'])$(name).hidden=name!==id; $('logout').hidden=!token;}
-function status(message='',error=false){$('status').textContent=message;$('status').className=error?'error':'muted';}
-async function api(action,data={}){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...data}),redirect:'follow'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j.success)throw Error(j.message||'Request failed');return j;}
-async function run(fn){if(busy)return;busy=true;const controls=[...document.querySelectorAll('button,input,select')];const states=controls.map(e=>e.disabled);controls.forEach(e=>e.disabled=true);status('Please wait…');try{await fn();status();}catch(e){status(e.message,true);}finally{busy=false;controls.forEach((e,i)=>e.disabled=states[i]);if(!$('dashboard').hidden)updateAvailability();if(!$('quiz').hidden)updateNav();}}
-function fillSelect(el,items){el.replaceChildren();for(const [value,label] of items){const o=node('option',label);o.value=value;el.append(o);}}
-function updateAvailability(){const c=chapters.find(c=>String(c.chapter)===$('chapter').value);const n=Number(c?.levels?.[$('level').value]||0);$('availability').textContent=n?`${n} available · ${Math.min(n,5)} questions per attempt`:'No questions available for this selection.';$('start').disabled=busy||!n;}
-async function loadDashboard(){const r=await api('getTopics');chapters=r.chapters;const old=$('chapter').value;fillSelect($('chapter'),chapters.map(c=>[c.chapter,'Chapter '+c.chapter]));if(chapters.some(c=>String(c.chapter)===old))$('chapter').value=old;const oldLevel=$('level').value;fillSelect($('level'),[1,2,3].map(l=>[l,'Level '+l]));if(oldLevel)$('level').value=oldLevel;screen('dashboard');updateAvailability();await history();}
-async function history(){const r=await api('getHistory');const host=$('history');host.replaceChildren();if(!r.attempts.length){host.append(node('p','No completed attempts yet.'));return;}const table=node('table','');const head=node('tr','');for(const s of ['Date','Chapter','Level','Score','Review'])head.append(node('th',s));table.append(head);for(const a of r.attempts){const tr=node('tr','');for(const s of [a.endTime,a.chapter,a.level,`${a.score}/${a.maxScore} (${a.percentage}%)`])tr.append(node('td',s));const td=node('td',''),b=node('button','Review','secondary');b.onclick=()=>run(async()=>{const d=await api('getAttemptDetails',{attemptID:a.attemptID});showResults(d.responses,d.score,d.maxScore,'Previous attempt');});td.append(b);tr.append(td);table.append(tr);}host.append(table);}
-$('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api('login',{username:$('username').value.trim(),password:$('password').value});token=r.token;$('password').value='';$('welcome').textContent='Welcome, '+r.username;try{await loadDashboard();}catch(e){if($('dashboard').hidden){token='';screen('login');}throw e;}});};
-$('chapter').onchange=$('level').onchange=updateAvailability;$('refresh').onclick=()=>run(history);
-$('start').onclick=()=>run(async()=>{quiz=await api('startQuiz',{chapter:$('chapter').value,level:Number($('level').value)});answers={};position=0;screen('quiz');renderQuestion();});
-function updateNav(){if(!quiz)return;$('prev').disabled=busy||position===0;$('next').disabled=busy||position===quiz.questions.length-1;}
-function renderQuestion(){const q=quiz.questions[position];$('quizTitle').textContent=`Chapter ${quiz.chapter} · Level ${quiz.level}`;$('progress').textContent=`Question ${position+1} of ${quiz.questions.length} · ${Object.keys(answers).length} answered`;$('question').textContent=q.question;const nav=$('navigation');nav.replaceChildren();quiz.questions.forEach((item,i)=>{const b=node('button',String(i+1),(answers[item.questionID]?'answered':'secondary')+(i===position?' current':''));b.onclick=()=>{if(!busy){position=i;renderQuestion();}};nav.append(b);});const opts=$('options');opts.replaceChildren();for(const [key,value] of Object.entries(q.options)){const l=node('label','','option'),r=document.createElement('input');r.type='radio';r.name='answer';r.value=key;r.checked=answers[q.questionID]===key;r.onchange=()=>{if(!busy){answers[q.questionID]=key;renderQuestion();}};l.append(r,document.createTextNode(' '+key+'. '+value));opts.append(l);}updateNav();}
-$('prev').onclick=()=>{if(!busy&&position>0){position--;renderQuestion();}};$('next').onclick=()=>{if(!busy&&position<quiz.questions.length-1){position++;renderQuestion();}};
-$('submit').onclick=()=>{if(busy||!quiz)return;const missing=quiz.questions.length-Object.keys(answers).length;if(!confirm(missing?`Submit with ${missing} unanswered question(s)? They will score zero.`:'Submit your quiz for marking?'))return;run(async()=>{const r=await api('submitQuiz',{attemptID:quiz.attemptID,answers:quiz.questions.map(q=>({questionID:q.questionID,answer:answers[q.questionID]||''}))});quiz=null;answers={};showResults(r.results,r.score,r.maxScore,'Quiz results');});};
-function showResults(items,score,max,title){$('resultTitle').textContent=title;$('score').textContent=`Score: ${score}/${max} (${max?Math.round(score/max*100):0}%)`;const host=$('feedback');host.replaceChildren();for(const r of items){const a=node('article','');a.append(node('h3',`${r.questionOrder}. ${r.question}`));if(r.options)for(const [k,v] of Object.entries(r.options))a.append(node('div',`${k}. ${v}`));a.append(node('p',`Your answer: ${r.studentAnswer||'Unanswered'} · ${r.score}/${r.maxScore}`,r.score===r.maxScore?'good':'bad'));if(r.correctAnswer)a.append(node('p','Correct answer: '+r.correctAnswer));a.append(node('p',r.feedback||''));host.append(a);}screen('results');}
-$('back').onclick=()=>run(loadDashboard);$('abandon').onclick=()=>{if(!busy&&confirm('Abandon this quiz? Your answers will not be saved.')){quiz=null;answers={};run(loadDashboard);}};
-$('logout').onclick=()=>{if(busy||!token)return;if(quiz&&!confirm('Log out and abandon this quiz?'))return;run(async()=>{try{await api('logout');}finally{token='';quiz=null;answers={};chapters=[];$('history').replaceChildren();$('feedback').replaceChildren();$('options').replaceChildren();screen('login');}});};
+const API_URL = "https://script.google.com/macros/s/AKfycbz0rMv3x5-1SJlmT4_pi_htj4BPsnB0vSbfoK_4eEyIrUl_BPn-hZlrNirhD9fXOf-0Dw/exec";
+
+const $ = id => document.getElementById(id);
+let token = "", chapters = [], quiz = null, position = 0, busy = false;
+let answers = Object.create(null);
+let validationErrors = Object.create(null);
+let focusAfterRequest = false;
+
+function node(tag, text = "", cls = "") {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (cls) element.className = cls;
+    return element;
+}
+
+function screen(id) {
+    for (const name of ["login", "dashboard", "quiz", "results"]) {
+        $(name).hidden = name !== id;
+    }
+    $("logout").hidden = !token;
+}
+
+function status(message = "", error = false) {
+    $("status").textContent = message;
+    $("status").className = error ? "error" : "muted";
+}
+
+async function api(action, data = {}) {
+    if (API_URL.includes("PASTE_PERSONAL_")) {
+        throw new Error("Configure the personal v0.3.1 web app URL in the HTML file first.");
+    }
+    const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, token, ...data }),
+        redirect: "follow"
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const result = await response.json();
+    if (!result.success) {
+        const error = new Error(result.message || "Request failed.");
+        error.code = result.code;
+        error.validationErrors = result.validationErrors;
+        throw error;
+    }
+    return result;
+}
+
+// Prevent duplicate submissions and input changes during an API request.
+async function run(fn) {
+    if (busy) return;
+    busy = true;
+    const controls = [...document.querySelectorAll("button,input,select,textarea")];
+    const previous = controls.map(e => e.disabled);
+    controls.forEach(e => e.disabled = true);
+    status("Please wait…");
+    try {
+        await fn();
+        status();
+    } catch (error) {
+        status(error.message, true);
+    } finally {
+        busy = false;
+        controls.forEach((e, i) => e.disabled = previous[i]);
+        if (!$("dashboard").hidden) updateAvailability();
+        if (!$("quiz").hidden) updateNav();
+        if (focusAfterRequest) {
+            focusAfterRequest = false;
+            focusAnswer();
+        }
+    }
+}
+
+// ---------- Dashboard and history ----------
+function fillSelect(el, items) {
+    el.replaceChildren();
+    for (const [value, label] of items) {
+        const option = node("option", label);
+        option.value = value;
+        el.append(option);
+    }
+}
+
+function updateAvailability() {
+    const chapter = chapters.find(c => String(c.chapter) === $("chapter").value);
+    const count = Number(chapter?.levels?.[$("level").value] || 0);
+    $("availability").textContent = count
+        ? `${count} available · ${Math.min(count, 5)} questions per attempt`
+        : "No questions available for this selection.";
+    $("start").disabled = busy || !count;
+}
+
+async function loadDashboard() {
+    const result = await api("getTopics");
+    chapters = result.chapters;
+    const oldChapter = $("chapter").value;
+    fillSelect($("chapter"), chapters.map(c => [c.chapter, "Chapter " + c.chapter]));
+    if (chapters.some(c => String(c.chapter) === oldChapter)) $("chapter").value = oldChapter;
+    const oldLevel = $("level").value;
+    fillSelect($("level"), [1, 2, 3].map(l => [l, "Level " + l]));
+    if (oldLevel) $("level").value = oldLevel;
+    screen("dashboard");
+    updateAvailability();
+    await loadHistory();
+}
+
+async function loadHistory() {
+    const result = await api("getHistory");
+    const host = $("history");
+    host.replaceChildren();
+    if (!result.attempts.length) {
+        host.append(node("p", "No completed attempts yet."));
+        return;
+    }
+    const table = node("table");
+    const head = node("tr");
+    for (const column of ["Date", "Chapter", "Level", "Score", "Review"]) {
+        const cell = node("th", column);
+        cell.scope = "col";
+        head.append(cell);
+    }
+    table.append(head);
+    for (const attempt of result.attempts) {
+        const tr = node("tr");
+        for (const value of [attempt.endTime, attempt.chapter, attempt.level,
+            `${attempt.score}/${attempt.maxScore} (${attempt.percentage}%)`]) {
+            tr.append(node("td", value));
+        }
+        const td = node("td");
+        const review = node("button", "Review", "secondary");
+        review.onclick = () => run(async () => {
+            const details = await api("getAttemptDetails", { attemptID: attempt.attemptID });
+            showResults(details.responses, details.score, details.maxScore, "Previous attempt");
+        });
+        td.append(review);
+        tr.append(td);
+        table.append(tr);
+    }
+    host.append(table);
+}
+
+$("loginForm").onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+        const result = await api("login", {
+            username: $("username").value.trim(),
+            password: $("password").value
+        });
+        token = result.token;
+        $("password").value = "";
+        $("welcome").textContent = "Welcome, " + result.username;
+        try {
+            await loadDashboard();
+        } catch (error) {
+            if ($("dashboard").hidden) {
+                token = "";
+                screen("login");
+            }
+            throw error;
+        }
+    });
+};
+$("chapter").onchange = $("level").onchange = updateAvailability;
+$("refresh").onclick = () => run(loadHistory);
+
+// ---------- Validation engine ----------
+// Same format rules as MarkingEngine.gs. Never checks correctness.
+// Numeric inputs are kept as strings, preserving e.g. "2.40" or "001".
+function decimalValue(value) {
+    if (typeof value !== "string" && typeof value !== "number") return null;
+    const text = String(value).trim();
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    const number = Number(text);
+    return Number.isFinite(number) ? number : null;
+}
+
+function validateAnswer(question, answer) {
+    if (typeof answer !== "string") return "Enter a text answer.";
+    if (answer.length > 2000) return "Answer is too long.";
+    const text = answer.trim();
+    if (!text) return ""; // Blanks are allowed; the backend awards zero.
+    if (question.questionType === "MCQ" && !["A", "B", "C", "D"].includes(text.toUpperCase())) {
+        return "Select one of the four options.";
+    }
+    const config = question.validationConfig || {};
+    const type = String(config.type || "").toUpperCase();
+    let valid = true;
+    switch (type) {
+        case "": break;
+        case "REGEX":
+            try { valid = new RegExp(config.pattern).test(text); }
+            catch (_) { return "This question has an invalid validation configuration. Please inform your teacher."; }
+            break;
+        case "INTEGER": valid = /^[+-]?\d+$/.test(text) && decimalValue(text) !== null; break;
+        case "NUMERIC": valid = decimalValue(text) !== null; break;
+        default: return "This question has an unsupported validation configuration. Please inform your teacher.";
+    }
+    if (question.questionType === "NUMERIC" && decimalValue(text) === null) valid = false;
+    return valid ? "" : config.message || "Enter a valid answer in the requested format.";
+}
+
+function answerFor(question) {
+    return answers[question.questionID] ?? "";
+}
+function answered(question) {
+    return answerFor(question).trim() !== "";
+}
+function clearQuiz() {
+    quiz = null;
+    answers = Object.create(null);
+    validationErrors = Object.create(null);
+    position = 0;
+    $("options").replaceChildren();
+    $("navigation").replaceChildren();
+    $("validationMessage").textContent = "";
+    $("validationSummary").textContent = "";
+}
+
+function validateQuestion(question) {
+    const id = question.questionID;
+    const message = validateAnswer(question, answerFor(question));
+    if (message) validationErrors[id] = message;
+    // Keep any backend rejection until the student edits this answer.
+    return validationErrors[id] || "";
+}
+
+function updateValidationUI() {
+    if (!quiz) return;
+    const message = validationErrors[quiz.questions[position].questionID] || "";
+    $("validationMessage").textContent = message;
+    const input = $("answerInput");
+    if (input) input.setAttribute("aria-invalid", message ? "true" : "false");
+    const count = quiz.questions.filter(q => validationErrors[q.questionID]).length;
+    $("validationSummary").textContent = count
+        ? `${count} question${count === 1 ? "" : "s"} need${count === 1 ? "s" : ""} format correction before submission.`
+        : "";
+}
+
+function updateNav() {
+    if (!quiz) return;
+    const count = quiz.questions.filter(answered).length;
+    $("progress").textContent = `Question ${position + 1} of ${quiz.questions.length} · ${count} answered`;
+    const nav = $("navigation");
+    if (nav.children.length !== quiz.questions.length) {
+        nav.replaceChildren();
+        quiz.questions.forEach((q, i) => {
+            const button = node("button", String(i + 1));
+            button.type = "button";
+            button.onclick = () => goToQuestion(i);
+            nav.append(button);
+        });
+    }
+    quiz.questions.forEach((q, i) => {
+        const button = nav.children[i];
+        const invalid = !!validationErrors[q.questionID];
+        const state = invalid ? "format error" : answered(q) ? "answered" : "unanswered";
+        button.className = (invalid ? "invalid" : answered(q) ? "answered" : "secondary")
+            + (i === position ? " current" : "");
+        button.setAttribute("aria-label", `Question ${i + 1}, ${state}`);
+        button.setAttribute("aria-current", i === position ? "step" : "false");
+        button.disabled = busy;
+    });
+    $("prev").disabled = busy || position === 0;
+    $("next").disabled = busy || position === quiz.questions.length - 1;
+    $("submit").disabled = busy;
+    updateValidationUI();
+}
+
+function setAnswer(question, value) {
+    if (busy) return;
+    const id = question.questionID;
+    const previouslyInvalid = !!validationErrors[id];
+    answers[id] = value;
+    delete validationErrors[id];
+    // After an error has been shown, update it as the student corrects it.
+    if (previouslyInvalid) validateQuestion(question);
+    if ($("status").textContent === "Please correct the answer formats before submitting."
+        && !quiz.questions.some(q => validationErrors[q.questionID])) status();
+    updateNav();
+}
+
+function focusAnswer() {
+    const field = $("answerInput") || $("options").querySelector("input");
+    if (field && !field.disabled) field.focus();
+}
+
+// ---------- Question presentation engine ----------
+function renderQuestion() {
+    if (!quiz) return;
+    const question = quiz.questions[position];
+    $("quizTitle").textContent = `Chapter ${quiz.chapter} · Level ${quiz.level}`;
+    $("question").textContent = question.question;
+    const host = $("options");
+    host.replaceChildren();
+
+    if (question.questionType === "MCQ") {
+        for (const [key, text] of Object.entries(question.options || {})) {
+            const label = node("label", "", "option");
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = "answer";
+            radio.value = key;
+            radio.checked = answerFor(question) === key;
+            radio.onchange = () => setAnswer(question, key);
+            label.append(radio, document.createTextNode(" " + key + ". " + text));
+            host.append(label);
+        }
+    } else if (["SHORT_TEXT", "NUMERIC"].includes(question.questionType)) {
+        const label = node("label", "Your answer", "answer-field");
+        const field = document.createElement("input");
+        // type=text is intentional: unlike type=number, it preserves all
+        // digits/leading zeros and the exact number of decimal places.
+        field.id = "answerInput";
+        field.type = "text";
+        field.inputMode = question.questionType === "NUMERIC"
+            ? (question.validationConfig?.type === "INTEGER" ? "numeric" : "decimal")
+            : "text";
+        field.autocomplete = "off";
+        field.spellcheck = false;
+        field.maxLength = 2000;
+        field.value = answerFor(question);
+        field.placeholder = question.questionType === "NUMERIC" ? "Enter a number" : "Type your answer";
+        field.setAttribute("aria-describedby", "validationMessage");
+        field.setAttribute("autocapitalize", "off");
+        field.oninput = () => setAnswer(question, field.value);
+        field.onblur = () => {
+            if (!busy && quiz && quiz.questions[position] === question) {
+                validateQuestion(question);
+                updateNav();
+            }
+        };
+        label.append(field);
+        host.append(label);
+    } else {
+        host.append(node("p", "This question type is not supported by this version. Please inform your teacher.", "error"));
+    }
+    updateNav();
+}
+
+function goToQuestion(index, focus = false) {
+    if (busy || !quiz || index < 0 || index >= quiz.questions.length) return;
+    if (index !== position) {
+        validateQuestion(quiz.questions[position]);
+        position = index;
+        renderQuestion();
+    }
+    if (focus) focusAnswer();
+}
+
+$("start").onclick = () => run(async () => {
+    const result = await api("startQuiz", {
+        chapter: $("chapter").value,
+        level: Number($("level").value)
+    });
+    if (!result.questions?.length) throw new Error("No questions were returned.");
+    clearQuiz();
+    quiz = result;
+    screen("quiz");
+    renderQuestion();
+});
+$("prev").onclick = () => goToQuestion(position - 1);
+$("next").onclick = () => goToQuestion(position + 1);
+
+// ---------- Submit entire quiz ----------
+function firstInvalidPosition() {
+    return quiz.questions.findIndex(q => validationErrors[q.questionID]);
+}
+
+$("submit").onclick = () => {
+    if (busy || !quiz) return;
+    quiz.questions.forEach(validateQuestion);
+    const first = firstInvalidPosition();
+    if (first !== -1) {
+        goToQuestion(first, true);
+        updateNav();
+        status("Please correct the answer formats before submitting.", true);
+        return;
+    }
+    const missing = quiz.questions.filter(q => !answered(q)).length;
+    if (!confirm(missing
+        ? `Submit with ${missing} unanswered question(s)? They will score zero.`
+        : "Submit your quiz for marking?")) return;
+
+    run(async () => {
+        try {
+            const result = await api("submitQuiz", {
+                attemptID: quiz.attemptID,
+                answers: quiz.questions.map(q => ({
+                    questionID: q.questionID,
+                    answer: answerFor(q)
+                }))
+            });
+            clearQuiz();
+            showResults(result.results, result.score, result.maxScore, "Quiz results");
+        } catch (error) {
+            if (error.code === "VALIDATION_ERROR" && Array.isArray(error.validationErrors)) {
+                // Backend is authoritative. Keep the attempt and all answers.
+                const ids = new Set(quiz.questions.map(q => q.questionID));
+                for (const item of error.validationErrors) {
+                    if (ids.has(item.questionID)) {
+                        validationErrors[item.questionID] = item.message || "Check the answer format.";
+                    }
+                }
+                const index = firstInvalidPosition();
+                if (index !== -1) {
+                    position = index;
+                    renderQuestion();
+                    focusAfterRequest = true;
+                }
+            }
+            throw error;
+        }
+    });
+};
+
+// ---------- Feedback engine ----------
+function showResults(items, score, maxScore, title) {
+    $("resultTitle").textContent = title;
+    $("score").textContent = `Score: ${score}/${maxScore} (${maxScore ? Math.round(score / maxScore * 100) : 0}%)`;
+    const host = $("feedback");
+    host.replaceChildren();
+    for (const result of items) {
+        const article = node("article");
+        article.append(node("h3", `${result.questionOrder}. ${result.question}`));
+        if (result.options) {
+            for (const [key, value] of Object.entries(result.options)) {
+                article.append(node("div", `${key}. ${value}`));
+            }
+        }
+        const answer = String(result.studentAnswer ?? "");
+        article.append(node("p", `Your answer: ${answer.trim() ? answer : "Unanswered"} · ${result.score}/${result.maxScore}`,
+            (result.score === result.maxScore ? "good" : "bad") + " response-text"));
+        // Immediate feedback includes the correct answer. Historical results
+        // may only contain stored feedback, per the current backend schema.
+        if (result.correctAnswer !== undefined && result.correctAnswer !== null && String(result.correctAnswer) !== "") {
+            article.append(node("p", "Correct answer: " + result.correctAnswer, "response-text"));
+        }
+        if (result.feedback) article.append(node("p", result.feedback));
+        host.append(article);
+    }
+    screen("results");
+}
+
+$("back").onclick = () => run(loadDashboard);
+$("abandon").onclick = () => {
+    if (!busy && confirm("Abandon this quiz? Your answers will not be saved.")) {
+        run(async () => {
+            try { await loadDashboard(); }
+            finally { if (!$("dashboard").hidden) clearQuiz(); }
+        });
+    }
+};
+$("logout").onclick = () => {
+    if (busy || !token) return;
+    if (quiz && !confirm("Log out and abandon this quiz?")) return;
+    run(async () => {
+        try { await api("logout"); }
+        finally {
+            token = "";
+            clearQuiz();
+            chapters = [];
+            $("history").replaceChildren();
+            $("feedback").replaceChildren();
+            screen("login");
+        }
+    });
+};
 </script></body></html>
