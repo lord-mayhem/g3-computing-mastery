@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>G3 Computing Mastery</title><style>
-*{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:#f3f5f8;color:#17243a;margin:0}main{max-width:820px;margin:auto;padding:24px 16px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}section{background:white;border:1px solid #dce2ea;border-radius:12px;padding:24px;margin:16px 0}h1{font-size:24px}h2{font-size:21px}label{display:block;margin:12px 0}input:not([type=radio]),select{width:100%;padding:12px;border:1px solid #aab6c6;border-radius:6px;font:inherit}button{font:inherit;cursor:pointer;padding:10px 16px;border:1px solid #285ca5;border-radius:7px;background:#285ca5;color:white;margin:4px 4px 4px 0}button.secondary{background:white;color:#285ca5}button:disabled{opacity:.45;cursor:default}.option{padding:12px;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer}.option:has(input:checked){background:#e8f0ff;border-color:#285ca5}.nav{display:flex;flex-wrap:wrap;gap:4px}.nav button{min-width:40px}.nav .answered{background:#e0f2e8;color:#185b38;border-color:#185b38}.nav .current{outline:2px solid #285ca5;outline-offset:2px}.muted{color:#58677a}.error{color:#a51d28}.good{color:#17663c}.bad{color:#a51d28}article{border-top:1px solid #ddd;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:8px;border-bottom:1px solid #ddd}.scroll{overflow:auto}[hidden]{display:none!important}#status{white-space:pre-wrap} .actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:#f3f5f8;color:#17243a;margin:0}main{max-width:820px;margin:auto;padding:24px 16px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}section{background:white;border:1px solid #dce2ea;border-radius:12px;padding:24px;margin:16px 0}h1{font-size:24px}h2{font-size:21px}label{display:block;margin:12px 0}input:not([type=radio]),select,textarea{width:100%;padding:12px;border:1px solid #aab6c6;border-radius:6px;font:inherit}button{font:inherit;cursor:pointer;padding:10px 16px;border:1px solid #285ca5;border-radius:7px;background:#285ca5;color:white;margin:4px 4px 4px 0}button.secondary{background:white;color:#285ca5}button:disabled{opacity:.45;cursor:default}.option{padding:12px;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer}.option:has(input:checked){background:#e8f0ff;border-color:#285ca5}.nav{display:flex;flex-wrap:wrap;gap:4px}.nav button{min-width:40px}.nav .answered{background:#e0f2e8;color:#185b38;border-color:#185b38}.nav .current{outline:2px solid #285ca5;outline-offset:2px}.muted{color:#58677a}.error{color:#a51d28}.good{color:#17663c}.bad{color:#a51d28}article{border-top:1px solid #ddd;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:8px;border-bottom:1px solid #ddd}.scroll{overflow:auto}[hidden]{display:none!important}#status{white-space:pre-wrap} .actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .nav .invalid{background:#fff1f0;color:#a51d28;border-color:#a51d28}
 .nav button:disabled{opacity:.6}
 .answer-field{margin:14px 0 8px;max-width:560px}
@@ -11,15 +11,23 @@
 #validationSummary{margin:8px 0;color:#a51d28}
 #validationSummary:empty{display:none}
 .response-text{overflow-wrap:anywhere;white-space:pre-wrap}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #285ca5;outline-offset:2px}
-</style></head><body><main><header><div><h1>G3 Computing Mastery</h1><p class="muted">Development prototype v0.3.1</p></div><button id="logout" class="secondary" hidden>Log out</button></header><p id="status" role="status" aria-live="polite"></p>
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #285ca5;outline-offset:2px}
+.unfinished{border:1px solid #ccd9e8;background:#f7f9fc;border-radius:8px;padding:14px;margin-top:18px}
+.unfinished h3{margin:0 0 8px;font-size:17px}
+.unfinished p{margin:8px 0}
+.unfinished-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #dce2ea;padding:9px 0;flex-wrap:wrap}
+.report-form{border:1px solid #ccd9e8;border-radius:8px;padding:12px;margin:8px 0;white-space:normal}
+.report-form label{margin:8px 0}
+.report-form textarea{min-height:100px;resize:vertical}
+.report-status{white-space:normal;font-size:14px;margin:6px 0}
+.report-status:empty{display:none}
+</style></head><body><main><header><div><h1>G3 Computing Mastery</h1><p class="muted">Development prototype v0.3.1a</p></div><button id="logout" class="secondary" hidden>Log out</button></header><p id="status" role="status" aria-live="polite"></p>
 <section id="login"><h2>Student login</h2><form id="loginForm"><label>Username<input id="username" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button>Log in</button></form></section>
-<section id="dashboard" hidden><h2 id="welcome"></h2><label>Chapter<select id="chapter"></select></label><label>Level<select id="level"></select></label><p id="availability" class="muted"></p><button id="start">Start practice</button><h2>Attempt history</h2><button id="refresh" class="secondary">Refresh history</button><div id="history" class="scroll"></div></section>
-<section id="quiz" hidden><h2 id="quizTitle"></h2><p id="progress"></p><div id="navigation" class="nav"></div><h3 id="question" class="question-text"></h3><div id="options"></div><p id="validationMessage" role="status" aria-live="polite" class="error"></p><p id="validationSummary" role="status" aria-live="polite"></p><div class="actions"><div><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div><button id="submit">Submit quiz</button></div><button id="abandon" class="secondary">Abandon quiz</button></section>
+<section id="dashboard" hidden><h2 id="welcome"></h2><label>Chapter<select id="chapter"></select></label><label>Level<select id="level"></select></label><p id="availability" class="muted"></p><button id="start">Start practice</button><div id="unfinished" class="unfinished" hidden></div><h2>Attempt history</h2><button id="refresh" class="secondary">Refresh history</button><div id="history" class="scroll"></div></section>
+<section id="quiz" hidden><h2 id="quizTitle"></h2><p id="progress"></p><div id="navigation" class="nav"></div><h3 id="question" class="question-text"></h3><div id="options"></div><p id="validationMessage" role="status" aria-live="polite" class="error"></p><p id="validationSummary" role="status" aria-live="polite"></p><div class="actions"><div><button id="prev" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div><button id="submit">Submit quiz</button></div><button id="abandon" class="secondary">Abandon quiz</button><p class="muted">Your answers are not saved until you submit. If you close this tab, the unfinished attempt can be abandoned from your dashboard next time.</p></section>
 <section id="results" hidden><h2 id="resultTitle"></h2><p id="score"></p><div id="feedback"></div><button id="back">Back to dashboard</button></section></main><script>
-// Replace this placeholder with your PERSONAL v0.3.1 web app URL.
-  
-const API_URL = "https://script.google.com/macros/s/AKfycbz0rMv3x5-1SJlmT4_pi_htj4BPsnB0vSbfoK_4eEyIrUl_BPn-hZlrNirhD9fXOf-0Dw/exec";
+// Replace this placeholder with your PERSONAL v0.3.1a web app URL.
+const API_URL = "https://script.google.com/macros/s/AKfycbye0uji1qRSWeCvSgb6imsV19YPrDrNJ6_RhEFic8cxFbUpTvJkNsuVg8PfXtgerMGFtw/exec";
 
 const $ = id => document.getElementById(id);
 let token = "", chapters = [], quiz = null, position = 0, busy = false;
@@ -48,7 +56,7 @@ function status(message = "", error = false) {
 
 async function api(action, data = {}) {
     if (API_URL.includes("PASTE_PERSONAL_")) {
-        throw new Error("Configure the personal v0.3.1 web app URL in the HTML file first.");
+        throw new Error("Configure the personal v0.3.1a web app URL in the HTML file first.");
     }
     const response = await fetch(API_URL, {
         method: "POST",
@@ -127,37 +135,76 @@ async function loadDashboard() {
 
 async function loadHistory() {
     const result = await api("getHistory");
+    const unfinished = $("unfinished");
+    unfinished.replaceChildren();
+    const pending = result.unfinishedAttempts || [];
+    unfinished.hidden = !pending.length;
+    if (pending.length) {
+        unfinished.append(node("h3", "Unfinished attempts"));
+        unfinished.append(node("p", "Answers from a closed tab cannot be recovered in this version. Abandon an attempt only if you no longer need it.", "muted"));
+        for (const attempt of pending) {
+            const row = node("div", "", "unfinished-item");
+            row.append(node("div", `Chapter ${attempt.chapter} · Level ${attempt.level} — Started ${attempt.startTime}`));
+            const discard = node("button", "Abandon", "secondary");
+            discard.type = "button";
+            discard.onclick = () => {
+                if (busy || !confirm("Abandon this unfinished attempt? It will not be graded. Only do this if you are no longer using it in another tab.")) return;
+                run(async () => {
+                    await api("abandonAttempt", { attemptID: attempt.attemptID });
+                    await loadHistory();
+                });
+            };
+            row.append(discard);
+            unfinished.append(row);
+        }
+    }
     const host = $("history");
     host.replaceChildren();
-    if (!result.attempts.length) {
-        host.append(node("p", "No completed attempts yet."));
+    const completed = result.attempts || [];
+    const abandoned = result.abandonedAttempts || [];
+    if (!completed.length && !abandoned.length) {
+        host.append(node("p", "No completed or abandoned attempts yet."));
         return;
     }
-    const table = node("table");
-    const head = node("tr");
-    for (const column of ["Date", "Chapter", "Level", "Score", "Review"]) {
-        const cell = node("th", column);
-        cell.scope = "col";
-        head.append(cell);
-    }
-    table.append(head);
-    for (const attempt of result.attempts) {
-        const tr = node("tr");
-        for (const value of [attempt.endTime, attempt.chapter, attempt.level,
-            `${attempt.score}/${attempt.maxScore} (${attempt.percentage}%)`]) {
-            tr.append(node("td", value));
+    // Completed and abandoned attempts are deliberately distinguished;
+    // no score is displayed for abandoned attempts.
+    const groups = [
+        ["Completed attempts", completed, true],
+        ["Abandoned attempts", abandoned, false]
+    ];
+    for (const [heading, attempts, canReview] of groups) {
+        if (!attempts.length) continue;
+        host.append(node("h3", heading));
+        const table = node("table");
+        const head = node("tr");
+        for (const column of ["Date", "Chapter", "Level", "Score", "Review"]) {
+            const cell = node("th", column);
+            cell.scope = "col";
+            head.append(cell);
         }
-        const td = node("td");
-        const review = node("button", "Review", "secondary");
-        review.onclick = () => run(async () => {
-            const details = await api("getAttemptDetails", { attemptID: attempt.attemptID });
-            showResults(details.responses, details.score, details.maxScore, "Previous attempt");
-        });
-        td.append(review);
-        tr.append(td);
-        table.append(tr);
+        table.append(head);
+        for (const attempt of attempts) {
+            const tr = node("tr");
+            for (const value of [attempt.endTime || attempt.startTime, attempt.chapter, attempt.level,
+                canReview ? `${attempt.score}/${attempt.maxScore} (${attempt.percentage}%)` : "—"]) {
+                tr.append(node("td", value));
+            }
+            const td = node("td");
+            if (canReview) {
+                const review = node("button", "Review", "secondary");
+                review.onclick = () => run(async () => {
+                    const details = await api("getAttemptDetails", { attemptID: attempt.attemptID });
+                    showResults(details.responses, details.score, details.maxScore, "Previous attempt", details.attemptID, details.reportedQuestionIDs || []);
+                });
+                td.append(review);
+            } else {
+                td.textContent = "Abandoned";
+            }
+            tr.append(td);
+            table.append(tr);
+        }
+        host.append(table);
     }
-    host.append(table);
 }
 
 $("loginForm").onsubmit = event => {
@@ -226,7 +273,14 @@ function answerFor(question) {
 function answered(question) {
     return answerFor(question).trim() !== "";
 }
+function warnOnExit(event) {
+    if (!quiz) return;
+    event.preventDefault();
+    event.returnValue = "";
+}
+
 function clearQuiz() {
+    window.removeEventListener("beforeunload", warnOnExit);
     quiz = null;
     answers = Object.create(null);
     validationErrors = Object.create(null);
@@ -323,7 +377,7 @@ function renderQuestion() {
             radio.value = key;
             radio.checked = answerFor(question) === key;
             radio.onchange = () => setAnswer(question, key);
-            label.append(radio, document.createTextNode(" " + key + ". " + text));
+            label.append(radio, document.createTextNode(" (" + key + ") " + text));
             host.append(label);
         }
     } else if (["SHORT_TEXT", "NUMERIC"].includes(question.questionType)) {
@@ -376,6 +430,7 @@ $("start").onclick = () => run(async () => {
     if (!result.questions?.length) throw new Error("No questions were returned.");
     clearQuiz();
     quiz = result;
+    window.addEventListener("beforeunload", warnOnExit);
     screen("quiz");
     renderQuestion();
 });
@@ -412,7 +467,7 @@ $("submit").onclick = () => {
                 }))
             });
             clearQuiz();
-            showResults(result.results, result.score, result.maxScore, "Quiz results");
+            showResults(result.results, result.score, result.maxScore, "Quiz results", result.attemptID);
         } catch (error) {
             if (error.code === "VALIDATION_ERROR" && Array.isArray(error.validationErrors)) {
                 // Backend is authoritative. Keep the attempt and all answers.
@@ -435,28 +490,122 @@ $("submit").onclick = () => {
 };
 
 // ---------- Feedback engine ----------
-function showResults(items, score, maxScore, title) {
+const reportCategories = [
+    ["", "Choose a category"],
+    ["WORDING", "Unclear or ambiguous wording"],
+    ["ANSWER", "Possible incorrect answer or marking"],
+    ["EXPLANATION", "Explanation needs improvement"],
+    ["FORMAT", "Question display or answer format"],
+    ["OTHER", "Other"]
+];
+
+function displayAnswer(result, value) {
+    const answer = String(value ?? "");
+    const key = answer.trim().toUpperCase();
+    if (result.options && Object.hasOwn(result.options, key)) {
+        return `(${key}) ${result.options[key]}`;
+    }
+    return answer;
+}
+
+function appendReport(article, attemptID, questionID, alreadyReported) {
+    if (!attemptID || !questionID) return;
+    if (alreadyReported) {
+        article.append(node("p", "Feedback already submitted for this question.", "report-status good"));
+        return;
+    }
+    const toggle = node("button", "Report an issue", "secondary");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    const form = node("form", "", "report-form");
+    form.hidden = true;
+    const categoryLabel = node("label", "Category");
+    const category = node("select");
+    category.required = true;
+    fillSelect(category, reportCategories);
+    categoryLabel.append(category);
+    const commentLabel = node("label", "What is the issue?");
+    const comment = node("textarea");
+    comment.maxLength = 1000;
+    comment.required = true;
+    comment.rows = 3;
+    comment.placeholder = "Describe what you think needs review (up to 1000 characters).";
+    commentLabel.append(comment);
+    const send = node("button", "Send feedback");
+    send.type = "submit";
+    const cancel = node("button", "Cancel", "secondary");
+    cancel.type = "button";
+    const message = node("p", "", "report-status");
+    message.setAttribute("role", "status");
+    message.setAttribute("aria-live", "polite");
+    const note = node("p", "Your teacher can review this feedback. It does not change your score automatically.", "muted");
+    form.append(categoryLabel, commentLabel, note, send, cancel);
+    toggle.onclick = () => {
+        if (busy) return;
+        form.hidden = !form.hidden;
+        toggle.setAttribute("aria-expanded", String(!form.hidden));
+        if (!form.hidden) category.focus();
+    };
+    cancel.onclick = () => {
+        if (busy) return;
+        form.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+        message.textContent = "";
+    };
+    form.onsubmit = event => {
+        event.preventDefault();
+        if (busy) return;
+        if (!comment.value.trim()) {
+            message.textContent = "Please describe the issue.";
+            message.className = "report-status error";
+            return;
+        }
+        run(async () => {
+            try {
+                const reply = await api("reportQuestion", {
+                    attemptID, questionID, category: category.value, comment: comment.value
+                });
+                toggle.remove();
+                form.remove();
+                message.textContent = reply.alreadyReported
+                    ? "Feedback already submitted for this question."
+                    : "Feedback sent. Thank you.";
+                message.className = "report-status good";
+            } catch (error) {
+                message.textContent = error.message;
+                message.className = "report-status error";
+                throw error;
+            }
+        });
+    };
+    article.append(toggle, form, message);
+}
+
+function showResults(items, score, maxScore, title, attemptID, reportedQuestionIDs = []) {
     $("resultTitle").textContent = title;
     $("score").textContent = `Score: ${score}/${maxScore} (${maxScore ? Math.round(score / maxScore * 100) : 0}%)`;
     const host = $("feedback");
     host.replaceChildren();
+    const reported = new Set(reportedQuestionIDs);
     for (const result of items) {
         const article = node("article");
         article.append(node("h3", `${result.questionOrder}. ${result.question}`));
         if (result.options) {
             for (const [key, value] of Object.entries(result.options)) {
-                article.append(node("div", `${key}. ${value}`));
+                article.append(node("div", `(${key}) ${value}`));
             }
         }
         const answer = String(result.studentAnswer ?? "");
-        article.append(node("p", `Your answer: ${answer.trim() ? answer : "Unanswered"} · ${result.score}/${result.maxScore}`,
+        article.append(node("p", `Your answer: ${answer.trim() ? displayAnswer(result, answer) : "Unanswered"} · ${result.score}/${result.maxScore}`,
             (result.score === result.maxScore ? "good" : "bad") + " response-text"));
-        // Immediate feedback includes the correct answer. Historical results
-        // may only contain stored feedback, per the current backend schema.
+        // Historical results include stored feedback, but no historical
+        // answer key snapshot in the current schema.
         if (result.correctAnswer !== undefined && result.correctAnswer !== null && String(result.correctAnswer) !== "") {
-            article.append(node("p", "Correct answer: " + result.correctAnswer, "response-text"));
+            article.append(node("p", "Correct answer: " + displayAnswer(result, result.correctAnswer), "response-text"));
         }
         if (result.feedback) article.append(node("p", result.feedback));
+        appendReport(article, attemptID, result.questionID, reported.has(result.questionID));
         host.append(article);
     }
     screen("results");
@@ -464,23 +613,34 @@ function showResults(items, score, maxScore, title) {
 
 $("back").onclick = () => run(loadDashboard);
 $("abandon").onclick = () => {
-    if (!busy && confirm("Abandon this quiz? Your answers will not be saved.")) {
-        run(async () => {
-            try { await loadDashboard(); }
-            finally { if (!$("dashboard").hidden) clearQuiz(); }
-        });
-    }
+    if (busy || !quiz || !confirm("Abandon this quiz? Your answers will not be saved and the attempt will not be graded.")) return;
+    run(async () => {
+        // Only discard locally after the backend confirms the transition.
+        await api("abandonAttempt", { attemptID: quiz.attemptID });
+        clearQuiz();
+        screen("dashboard");
+        await loadDashboard();
+    });
 };
 $("logout").onclick = () => {
     if (busy || !token) return;
-    if (quiz && !confirm("Log out and abandon this quiz?")) return;
+    if (quiz && !confirm("Log out and abandon this quiz? Your answers will not be saved.")) return;
     run(async () => {
+        // If this fails, keep the current quiz and answers so the student
+        // can retry, instead of silently leaving an unfinished attempt.
+        if (quiz) {
+            await api("abandonAttempt", { attemptID: quiz.attemptID });
+            clearQuiz();
+            screen("dashboard");
+        }
         try { await api("logout"); }
         finally {
             token = "";
             clearQuiz();
             chapters = [];
             $("history").replaceChildren();
+            $("unfinished").replaceChildren();
+            $("unfinished").hidden = true;
             $("feedback").replaceChildren();
             screen("login");
         }
